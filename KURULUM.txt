@@ -1,0 +1,9 @@
+HAFTALIK NOT - ANDROID'E KURULUM
+
+1) Bu klasördeki tüm dosyaları https adresi veren bir yere yükle (bildirimler için https şart):
+   - Netlify Drop: app.netlify.com/drop adresine klasörü sürükle (hesapsız da çalışır)
+   - ya da GitHub Pages / Cloudflare Pages
+2) Telefonda Chrome ile o adresi aç.
+3) Sağ üstteki üç nokta menüsü > "Ana ekrana ekle" (veya "Uygulamayı yükle").
+4) Uygulamayı ana ekrandan aç > dişli simgesi > "Bildirimleri aç" > izin ver.
+5) Pil ayarlarında Chrome/uygulama için "Kısıtlama yok" seç, hatırlatmalar daha güvenilir olur.

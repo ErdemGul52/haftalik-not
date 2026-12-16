@@ -1,0 +1,807 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B7A8C">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>:root{color-scheme:light dark;padding-block:env(safe-area-inset-top,0px) env(safe-area-inset-bottom,0px)}</style>
+</head>
+<body>
+<title>Haftalık Not</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Düzen: telefon genişliğinde tek sütun. Üstte tarih gezgini ve hafta şeridi, altında günün işleri, gelir-gider tablosu, not ve aylık takvim. */
+:root {
+  --bg: #F2F5F6;
+  --surface: #FFFFFF;
+  --ink: #13242B;
+  --muted: #5E727B;
+  --line: #DCE4E8;
+  --accent: #0B7A8C;
+  --accent-ink: #FFFFFF;
+  --accent-soft: #D9EEF1;
+  --warn: #B4531A;
+  --gain: #1B7F4B;
+  --loss: #B3361F;
+  --f-display: 'Space Grotesk', system-ui, sans-serif;
+  --f-body: 'Inter', system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0F1A1F; --surface: #16252C; --ink: #E6EEF1; --muted: #8FA4AD; --line: #25373F;
+    --accent: #3FB6C8; --accent-ink: #06222A; --accent-soft: #153A42; --warn: #E49A63;
+    --gain: #5CCB8F; --loss: #F0846F;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0F1A1F; --surface: #16252C; --ink: #E6EEF1; --muted: #8FA4AD; --line: #25373F;
+  --accent: #3FB6C8; --accent-ink: #06222A; --accent-soft: #153A42; --warn: #E49A63;
+  --gain: #5CCB8F; --loss: #F0846F;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 15px/1.5 var(--f-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+[hidden] { display: none !important; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.app { max-width: 520px; margin: 0 auto; padding-block: 20px 48px; display: grid; gap: 16px; }
+.top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.top h1 { margin: 0; font: 700 26px/1.15 var(--f-display); letter-spacing: -0.01em; }
+.top p { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+.icon-btn {
+  width: 40px; height: 40px; flex: none; border-radius: 12px; border: 1px solid var(--line);
+  background: var(--surface); display: grid; place-items: center; padding: 0;
+}
+.icon-btn svg { width: 20px; height: 20px; }
+.alerts { display: grid; gap: 8px; }
+.alert {
+  display: flex; gap: 12px; align-items: center; justify-content: space-between;
+  background: var(--accent); color: var(--accent-ink); border-radius: 12px; padding: 10px 12px 10px 14px;
+}
+.alert b { display: block; font-family: var(--f-display); }
+.alert span { font-size: 14px; white-space: pre-line; }
+.alert button {
+  border: 0; border-radius: 8px; padding: 6px 12px; background: var(--accent-ink); color: var(--accent); font-weight: 600;
+}
+.nav { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 8px; align-items: center; }
+.navmid { min-width: 0; text-align: center; }
+.navmid h2 { margin: 0; font: 700 20px/1.2 var(--f-display); overflow-wrap: anywhere; }
+.tag { display: inline-block; margin-top: 2px; font-size: 12px; color: var(--muted); }
+.tag.now { color: var(--accent); font-weight: 600; }
+.days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.day {
+  border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: 8px 0 7px;
+  display: grid; justify-items: center; gap: 2px; min-width: 0;
+}
+.day .nm { font: 600 12px/1 var(--f-display); letter-spacing: 0.04em; text-transform: uppercase; }
+.day .dn { font: 700 16px/1.2 var(--f-display); font-variant-numeric: tabular-nums; }
+.day .ct { font-size: 12px; min-height: 18px; display: grid; place-items: center; font-variant-numeric: tabular-nums; color: var(--muted); }
+.day .ct i {
+  font-style: normal; min-width: 18px; height: 18px; border-radius: 9px; padding: 0 5px;
+  background: var(--accent-soft); color: var(--accent); font-weight: 600; display: grid; place-items: center;
+}
+.day.today .nm { color: var(--accent); }
+.day.today { border-color: var(--accent); }
+.day[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); }
+.day[aria-pressed="true"] .nm, .day[aria-pressed="true"] .dn { color: var(--accent-ink); }
+.day[aria-pressed="true"] .ct i { background: var(--accent-ink); color: var(--accent); }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px; display: grid; gap: 14px; }
+.card h3 { margin: 0; font: 600 13px/1 var(--f-display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.head small { color: var(--muted); font-variant-numeric: tabular-nums; }
+.bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.bar > div { height: 100%; background: var(--accent); width: 0; transition: width 0.25s ease; }
+.tasks, .mlist { list-style: none; margin: 0; padding: 0; display: grid; }
+.task { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+.task:first-child, .mrow:first-child { border-top: 0; }
+.chk {
+  width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--muted); background: transparent;
+  display: grid; place-items: center; padding: 0; color: var(--accent-ink);
+}
+.chk svg { width: 14px; height: 14px; opacity: 0; }
+.task.done .chk { background: var(--accent); border-color: var(--accent); }
+.task.done .chk svg { opacity: 1; }
+.task .tt { overflow-wrap: anywhere; }
+.task.done .tt { color: var(--muted); text-decoration: line-through; }
+.pill { background: var(--accent-soft); color: var(--accent); border-radius: 999px; padding: 2px 9px; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.task.done .pill { opacity: 0.55; }
+.del { border: 0; background: transparent; width: 32px; height: 32px; border-radius: 8px; color: var(--muted); display: grid; place-items: center; padding: 0; }
+.del svg { width: 16px; height: 16px; }
+.empty { color: var(--muted); margin: 0; padding: 4px 0 2px; }
+.add { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; }
+input[type="text"], input[type="time"], select, textarea {
+  border: 1px solid var(--line); background: var(--bg); border-radius: 10px; padding: 10px 12px; min-width: 0; width: 100%;
+}
+.add input[type="time"] { width: 112px; }
+.btn { border: 0; border-radius: 10px; background: var(--accent); color: var(--accent-ink); padding: 10px 16px; font-weight: 600; }
+.btn.ghost { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+.btn.small { padding: 8px 12px; font-size: 14px; }
+textarea { min-height: 120px; resize: vertical; line-height: 1.5; }
+.saved { color: var(--muted); font-size: 12px; min-height: 16px; }
+.field { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.field label { font-weight: 500; }
+.field input[type="time"] { width: 120px; }
+.row-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.note { color: var(--muted); font-size: 13px; margin: 0; }
+.sample { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; color: var(--muted); font-size: 13px; }
+.sample button { border: 0; background: transparent; color: var(--warn); font-weight: 600; padding: 4px 0; }
+
+/* Gelir-gider */
+.seg { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.seg button { border: 0; background: transparent; padding: 10px; font-weight: 600; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.mform { display: grid; gap: 8px; }
+.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.mrow { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.mrow.editing { background: var(--accent-soft); border-radius: 10px; padding-inline: 8px; }
+.mmain { border: 0; background: transparent; padding: 0; text-align: left; display: grid; min-width: 0; }
+.mmain b { font-weight: 600; overflow-wrap: anywhere; }
+.mmain span { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.amt { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.in { color: var(--gain); }
+.out { color: var(--loss); }
+.tot { display: grid; gap: 6px; margin: 0; padding-top: 12px; border-top: 2px solid var(--line); }
+.tot div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.tot dt { color: var(--muted); font-size: 14px; }
+.tot dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tot .big dt { color: var(--ink); font-weight: 600; font-size: 15px; }
+.tot .big dd { font: 700 24px/1.2 var(--f-display); color: var(--ink); }
+.by { display: grid; gap: 2px; font-size: 13px; color: var(--muted); }
+.by div { display: flex; justify-content: space-between; gap: 12px; }
+.by span:last-child { font-variant-numeric: tabular-nums; }
+
+/* Aylık takvim */
+.monhead { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.monhead strong { text-align: center; font: 700 18px/1.2 var(--f-display); }
+.cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.dow { text-align: center; font-size: 11px; font-weight: 600; color: var(--muted); letter-spacing: 0.04em; text-transform: uppercase; padding-bottom: 2px; }
+.cell { border: 1px solid var(--line); background: var(--bg); border-radius: 10px; min-height: 46px; padding: 4px 0; display: grid; justify-items: center; align-content: space-between; min-width: 0; }
+.cell .n { font-weight: 600; font-variant-numeric: tabular-nums; }
+.cell .dots { display: flex; gap: 3px; height: 6px; }
+.cell .dots i { width: 6px; height: 6px; border-radius: 50%; display: block; }
+.d-task { background: var(--accent); }
+.d-note { background: var(--muted); }
+.d-gain { background: var(--gain); }
+.d-loss { background: var(--loss); }
+.cell.today { border-color: var(--accent); }
+.cell.sel { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.cell.sel .dots i { outline: 1px solid var(--accent-ink); }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 5px; }
+.legend i { width: 8px; height: 8px; border-radius: 50%; display: block; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-flex; align-items: center; gap: 4px; background: var(--accent-soft); color: var(--accent); border-radius: 999px; padding: 3px 4px 3px 10px; font-size: 13px; font-weight: 600; }
+.chip button { border: 0; background: transparent; color: inherit; width: 22px; height: 22px; border-radius: 50%; padding: 0; line-height: 1; font-size: 16px; }
+@media (prefers-reduced-motion: reduce) { .bar > div { transition: none; } }
+</style>
+
+<main class="app">
+  <header class="top">
+    <div>
+      <h1>Haftalık Not</h1>
+      <p id="today"></p>
+    </div>
+    <button class="icon-btn" id="gear" type="button" aria-label="Ayarlar" aria-expanded="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    </button>
+  </header>
+
+  <div class="alerts" id="alerts" role="status" aria-live="polite"></div>
+
+  <div class="nav">
+    <button class="icon-btn" id="prevDay" type="button" aria-label="Önceki gün">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <div class="navmid">
+      <h2 id="dateLabel"></h2>
+      <span class="tag" id="dateTag"></span>
+    </div>
+    <button class="icon-btn" id="nextDay" type="button" aria-label="Sonraki gün">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
+    </button>
+    <button class="btn ghost small" id="goToday" type="button">Bugün</button>
+  </div>
+
+  <nav class="days" id="days" aria-label="Haftanın günleri"></nav>
+
+  <div class="sample" id="sampleHint" hidden>
+    <span>Listedeki ilk kayıtlar örnektir.</span>
+    <button type="button" id="clearSample">Örnekleri sil</button>
+  </div>
+
+  <section class="card" id="dayCard">
+    <div class="head">
+      <h3>Günün işleri</h3>
+      <small id="dayStat"></small>
+    </div>
+    <div class="bar" aria-hidden="true"><div id="barFill"></div></div>
+    <ul class="tasks" id="tasks"></ul>
+    <form class="add" id="addForm" autocomplete="off">
+      <input id="newTitle" type="text" placeholder="Bu güne iş ekle" aria-label="Yeni iş" maxlength="120">
+      <input id="newTime" type="time" aria-label="Hatırlatma saati">
+      <button class="btn" type="submit">Ekle</button>
+    </form>
+  </section>
+
+  <section class="card" id="moneyCard">
+    <div class="head">
+      <h3>Gelir ve gider</h3>
+      <small id="mStat"></small>
+    </div>
+    <ul class="mlist" id="mlist"></ul>
+    <form class="mform" id="mForm" autocomplete="off">
+      <div class="seg" role="group" aria-label="Kayıt türü">
+        <button type="button" id="segIn" aria-pressed="true">Gelir</button>
+        <button type="button" id="segOut" aria-pressed="false">Gider</button>
+      </div>
+      <div class="two">
+        <select id="catSel" aria-label="İş türü veya gider türü"></select>
+        <input id="amtIn" type="text" inputmode="decimal" placeholder="Tutar (₺)" aria-label="Tutar">
+      </div>
+      <input id="descIn" type="text" placeholder="Açıklama (müşteri, cihaz, yapılan iş)" aria-label="Açıklama" maxlength="140">
+      <div class="row-btns">
+        <button class="btn" type="submit" id="mSubmit">Kaydet</button>
+        <button class="btn ghost" type="button" id="mCancel" hidden>Vazgeç</button>
+      </div>
+    </form>
+    <dl class="tot" aria-label="Günlük toplam">
+      <div class="big"><dt>Günlük toplam ciro</dt><dd id="tCiro">₺0</dd></div>
+      <div><dt>Toplam gider</dt><dd id="tGider" class="out">₺0</dd></div>
+      <div><dt>Net kazanç</dt><dd id="tNet">₺0</dd></div>
+    </dl>
+    <div class="by" id="byJob" aria-label="İş türüne göre gelir"></div>
+  </section>
+
+  <section class="card">
+    <h3>Günün notu</h3>
+    <textarea id="noteBox" placeholder="Bu güne ait notlarını buraya yaz" aria-label="Günün notu"></textarea>
+    <span class="saved" id="saved"></span>
+  </section>
+
+  <section class="card" id="monthCard">
+    <h3>Aylık görünüm</h3>
+    <div class="monhead">
+      <button class="icon-btn" id="monPrev" type="button" aria-label="Önceki ay">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <strong id="monLabel"></strong>
+      <button class="icon-btn" id="monNext" type="button" aria-label="Sonraki ay">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+    <div class="cal" id="cal"></div>
+    <div class="legend">
+      <span><i class="d-task"></i>iş</span>
+      <span><i class="d-note"></i>not</span>
+      <span><i class="d-gain"></i>net artı</span>
+      <span><i class="d-loss"></i>net eksi</span>
+    </div>
+    <dl class="tot" aria-label="Aylık toplam">
+      <div class="big"><dt>Aylık toplam ciro</dt><dd id="mCiro">₺0</dd></div>
+      <div><dt>Toplam gider</dt><dd id="mGider" class="out">₺0</dd></div>
+      <div><dt>Net kazanç</dt><dd id="mNet">₺0</dd></div>
+    </dl>
+  </section>
+
+  <section class="card" id="settings" hidden>
+    <h3>İş türleri</h3>
+    <div class="chips" id="jobChips"></div>
+    <form class="add" id="jobForm" autocomplete="off" style="grid-template-columns: minmax(0, 1fr) auto;">
+      <input id="newJob" type="text" placeholder="Yeni iş türü ekle" aria-label="Yeni iş türü" maxlength="40">
+      <button class="btn" type="submit">Ekle</button>
+    </form>
+    <p class="note">Gelir eklerken seçtiğin iş türleri buradan gelir. Bir iş türünü silmek eski kayıtları bozmaz.</p>
+
+    <h3>Hatırlatmalar</h3>
+    <p class="note" id="permText"></p>
+    <div class="row-btns">
+      <button class="btn" type="button" id="askPerm">Bildirimleri aç</button>
+      <button class="btn ghost" type="button" id="testBtn">Sabah mesajını dene</button>
+      <button class="btn ghost" type="button" id="installBtn" hidden>Telefona yükle</button>
+    </div>
+    <div class="field">
+      <label for="sumOn">Her sabah günün programını gönder</label>
+      <input id="sumOn" type="checkbox">
+    </div>
+    <div class="field">
+      <label for="sumTime">Gönderim saati</label>
+      <input id="sumTime" type="time">
+    </div>
+    <p class="note">Saati olan işler, kendi gününde o saatte hatırlatılır.</p>
+  </section>
+</main>
+
+<script>
+(function () {
+  var DAYS = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
+  var SHORT = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
+  var MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+  var JOBS0 = ['Tamir', 'Montaj / kurulum', 'Bakım', 'Parça satışı', 'Arıza tespit / keşif', 'Diğer'];
+  var EXP = ['Malzeme', 'Yol', 'Yemek', 'Kira / fatura', 'Diğer'];
+  var KEY = 'haftalik-not-v2', OLD = 'haftalik-not-v1';
+  var mem = null;
+
+  function $(id) { return document.getElementById(id); }
+  function uid() { return Math.random().toString(36).slice(2, 9); }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function dateStr(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function parseD(s) { var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function dayIdx(d) { return (d.getDay() + 6) % 7; }
+  function addDays(s, n) { var d = parseD(s); d.setDate(d.getDate() + n); return dateStr(d); }
+  function weekStart(s) { return addDays(s, -dayIdx(parseD(s))); }
+  function todayS() { return dateStr(new Date()); }
+  function labelDate(s) { var d = parseD(s); return d.getDate() + ' ' + MONTHS[d.getMonth()] + ', ' + DAYS[dayIdx(d)]; }
+
+  var nf = null;
+  try { nf = new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY', minimumFractionDigits: 0, maximumFractionDigits: 2 }); } catch (e) {}
+  function fmt(n) { n = Math.round(n * 100) / 100; return nf ? nf.format(n) : n + ' ₺'; }
+  function parseAmt(v) {
+    v = String(v).replace(/\s/g, '').replace(/₺/g, '');
+    if (v.indexOf(',') > -1) v = v.replace(/\./g, '').replace(',', '.');
+    var n = parseFloat(v);
+    return isFinite(n) ? Math.round(n * 100) / 100 : NaN;
+  }
+  function mk(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  var CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  var TRASH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>';
+
+  /* Veri */
+  function seed() {
+    var t = todayS(), y = addDays(t, -1), y3 = addDays(t, -3);
+    function T(date, title, time) { return { id: uid(), date: date, title: title, time: time || '', done: false, sample: true }; }
+    function M(date, type, cat, desc, amount) { return { id: uid(), date: date, type: type, cat: cat, desc: desc, amount: amount, sample: true }; }
+    var notes = {}; notes[y] = 'Müşteri parçayı yarın getirecek.';
+    return {
+      tasks: [
+        T(t, 'Arıza kaydı: cihazı müşteriden teslim al', '10:00'),
+        T(t, 'Parça siparişini ver', '14:00'),
+        T(addDays(t, 1), 'Kayıtlı müşteriyi ara', '09:30'),
+        T(y, 'Cihaz teslimi', '')
+      ],
+      notes: notes, sampleNotes: [y],
+      money: [
+        M(t, 'gelir', 'Tamir', 'Örnek: anakart onarımı', 1200),
+        M(t, 'gelir', 'Parça satışı', 'Örnek: adaptör', 350),
+        M(t, 'gider', 'Malzeme', 'Örnek: yedek parça', 400),
+        M(y, 'gelir', 'Montaj / kurulum', 'Örnek: yerinde kurulum', 900),
+        M(y, 'gider', 'Yol', 'Örnek: servis yolu', 120),
+        M(y3, 'gelir', 'Bakım', 'Örnek: periyodik bakım', 600)
+      ],
+      jobs: JOBS0.slice(), fired: {},
+      settings: { sumOn: true, sumTime: '08:00' }
+    };
+  }
+  function migrate() {
+    try {
+      var o = localStorage.getItem(OLD);
+      if (!o) return null;
+      o = JSON.parse(o);
+      var ws = weekStart(todayS());
+      var st = { tasks: [], notes: {}, sampleNotes: [], money: [], jobs: JOBS0.slice(), fired: {}, settings: o.settings || { sumOn: true, sumTime: '08:00' } };
+      (o.tasks || []).forEach(function (x) {
+        st.tasks.push({ id: x.id, date: addDays(ws, x.day), title: x.title, time: x.time || '', done: (o.done || {})[x.id] === ws, sample: !!x.sample });
+      });
+      Object.keys(o.notes || {}).forEach(function (k) { if (o.notes[k]) st.notes[addDays(ws, +k)] = o.notes[k]; });
+      return st;
+    } catch (e) { return null; }
+  }
+  function load() {
+    try { var s = localStorage.getItem(KEY); if (s) return JSON.parse(s); } catch (e) {}
+    return mem || migrate() || seed();
+  }
+  var state = load();
+  state.tasks = state.tasks || []; state.notes = state.notes || {}; state.sampleNotes = state.sampleNotes || [];
+  state.money = state.money || []; state.fired = state.fired || {};
+  state.jobs = (state.jobs && state.jobs.length) ? state.jobs : JOBS0.slice();
+  state.settings = state.settings || { sumOn: true, sumTime: '08:00' };
+  function save() { mem = state; try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+
+  var sel = todayS();
+  var viewY = parseD(sel).getFullYear(), viewMo = parseD(sel).getMonth();
+  var mType = 'gelir', editId = null;
+
+  function go(s) {
+    sel = s;
+    var d = parseD(s); viewY = d.getFullYear(); viewMo = d.getMonth();
+    resetForm(); render();
+  }
+  function sortTasks(a, b) {
+    if (!a.time && !b.time) return 0;
+    if (!a.time) return 1;
+    if (!b.time) return -1;
+    return a.time < b.time ? -1 : a.time > b.time ? 1 : 0;
+  }
+  function totals(list) {
+    var g = 0, e = 0, by = {};
+    list.forEach(function (m) {
+      if (m.type === 'gelir') { g += m.amount; by[m.cat] = (by[m.cat] || 0) + m.amount; } else e += m.amount;
+    });
+    return { gelir: g, gider: e, net: g - e, by: by };
+  }
+  function setNet(el, n) {
+    el.textContent = (n < 0 ? '−' : '') + fmt(Math.abs(n));
+    el.className = n < 0 ? 'out' : (n > 0 ? 'in' : '');
+  }
+
+  /* Tarih gezgini ve hafta şeridi */
+  function renderNav() {
+    var t = todayS();
+    $('dateLabel').textContent = labelDate(sel);
+    var tag = $('dateTag');
+    if (sel === t) { tag.textContent = 'Bugün'; tag.className = 'tag now'; }
+    else if (sel < t) { tag.textContent = 'Geçmiş gün · düzenleyebilirsin'; tag.className = 'tag'; }
+    else { tag.textContent = 'Gelecek gün'; tag.className = 'tag'; }
+    $('goToday').hidden = sel === t;
+  }
+  function renderWeek() {
+    var box = $('days'); box.textContent = '';
+    var ws = weekStart(sel), t = todayS();
+    for (var i = 0; i < 7; i++) {
+      (function (i) {
+        var s = addDays(ws, i), d = parseD(s);
+        var pending = state.tasks.filter(function (x) { return x.date === s && !x.done; }).length;
+        var b = mk('button', 'day' + (s === t ? ' today' : ''));
+        b.type = 'button';
+        b.setAttribute('aria-pressed', s === sel ? 'true' : 'false');
+        b.setAttribute('aria-label', labelDate(s) + (pending ? ', ' + pending + ' bekleyen iş' : ''));
+        b.appendChild(mk('span', 'nm', SHORT[i]));
+        b.appendChild(mk('span', 'dn', String(d.getDate())));
+        var c = mk('span', 'ct');
+        if (pending) c.appendChild(mk('i', '', String(pending)));
+        b.appendChild(c);
+        b.addEventListener('click', function () { go(s); });
+        box.appendChild(b);
+      })(i);
+    }
+  }
+
+  /* İşler */
+  function renderTasks() {
+    var list = state.tasks.filter(function (t) { return t.date === sel; }).sort(sortTasks);
+    var done = list.filter(function (t) { return t.done; }).length;
+    $('dayStat').textContent = list.length ? done + '/' + list.length + ' tamamlandı' : '';
+    $('barFill').style.width = list.length ? Math.round(done / list.length * 100) + '%' : '0%';
+    var ul = $('tasks'); ul.textContent = '';
+    if (!list.length) ul.appendChild(mk('li', 'empty', 'Bu gün için iş yok. Aşağıdan ekleyebilirsin.'));
+    list.forEach(function (t) {
+      var li = mk('li', 'task' + (t.done ? ' done' : ''));
+      var chk = mk('button', 'chk'); chk.type = 'button';
+      chk.setAttribute('aria-label', (t.done ? 'Geri al: ' : 'Tamamla: ') + t.title);
+      chk.setAttribute('aria-pressed', t.done ? 'true' : 'false');
+      chk.innerHTML = CHECK;
+      chk.addEventListener('click', function () { t.done = !t.done; save(); render(); });
+      li.appendChild(chk);
+      li.appendChild(mk('span', 'tt', t.title));
+      li.appendChild(t.time ? mk('span', 'pill', t.time) : mk('span'));
+      var del = mk('button', 'del'); del.type = 'button';
+      del.setAttribute('aria-label', 'Sil: ' + t.title);
+      del.innerHTML = TRASH;
+      del.addEventListener('click', function () {
+        state.tasks = state.tasks.filter(function (x) { return x.id !== t.id; });
+        save(); render();
+      });
+      li.appendChild(del);
+      ul.appendChild(li);
+    });
+  }
+  $('addForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var title = $('newTitle').value.trim();
+    if (!title) { $('newTitle').focus(); return; }
+    state.tasks.push({ id: uid(), date: sel, title: title, time: $('newTime').value || '', done: false });
+    $('newTitle').value = ''; $('newTime').value = '';
+    save(); render(); $('newTitle').focus();
+  });
+
+  /* Gelir ve gider */
+  function fillCats(selected) {
+    var arr = (mType === 'gelir' ? state.jobs : EXP).slice();
+    if (selected && arr.indexOf(selected) < 0) arr.push(selected);
+    var s = $('catSel'); s.textContent = '';
+    arr.forEach(function (c) { var o = mk('option', '', c); o.value = c; s.appendChild(o); });
+    if (selected) s.value = selected;
+  }
+  function setType(t, keepCat) {
+    mType = t;
+    $('segIn').setAttribute('aria-pressed', t === 'gelir' ? 'true' : 'false');
+    $('segOut').setAttribute('aria-pressed', t === 'gider' ? 'true' : 'false');
+    fillCats(keepCat);
+  }
+  function resetForm() {
+    editId = null;
+    $('amtIn').value = ''; $('descIn').value = '';
+    $('mSubmit').textContent = 'Kaydet'; $('mCancel').hidden = true;
+    setType(mType);
+  }
+  function startEdit(m) {
+    editId = m.id;
+    setType(m.type, m.cat);
+    $('amtIn').value = String(m.amount).replace('.', ',');
+    $('descIn').value = m.desc || '';
+    $('mSubmit').textContent = 'Güncelle'; $('mCancel').hidden = false;
+    renderMoney();
+    $('amtIn').focus();
+  }
+  $('segIn').addEventListener('click', function () { setType('gelir'); });
+  $('segOut').addEventListener('click', function () { setType('gider'); });
+  $('mCancel').addEventListener('click', function () { resetForm(); renderMoney(); });
+  $('mForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var amt = parseAmt($('amtIn').value);
+    if (!(amt > 0)) { $('amtIn').focus(); return; }
+    var cat = $('catSel').value || (mType === 'gelir' ? 'Diğer' : 'Diğer'), desc = $('descIn').value.trim();
+    if (editId) {
+      state.money.forEach(function (m) {
+        if (m.id === editId) { m.type = mType; m.cat = cat; m.desc = desc; m.amount = amt; m.sample = false; }
+      });
+    } else {
+      state.money.push({ id: uid(), date: sel, type: mType, cat: cat, desc: desc, amount: amt });
+    }
+    save(); resetForm(); render();
+  });
+  function renderMoney() {
+    var list = state.money.filter(function (m) { return m.date === sel; });
+    var ul = $('mlist'); ul.textContent = '';
+    if (!list.length) ul.appendChild(mk('li', 'empty', 'Bu gün için gelir veya gider yok.'));
+    list.forEach(function (m) {
+      var li = mk('li', 'mrow' + (editId === m.id ? ' editing' : ''));
+      var main = mk('button', 'mmain'); main.type = 'button';
+      main.setAttribute('aria-label', 'Düzenle: ' + m.cat + ' ' + fmt(m.amount));
+      main.appendChild(mk('b', '', m.cat));
+      if (m.desc) main.appendChild(mk('span', '', m.desc));
+      main.addEventListener('click', function () { startEdit(m); });
+      li.appendChild(main);
+      li.appendChild(mk('span', 'amt ' + (m.type === 'gelir' ? 'in' : 'out'), (m.type === 'gelir' ? '+' : '−') + fmt(m.amount)));
+      var del = mk('button', 'del'); del.type = 'button';
+      del.setAttribute('aria-label', 'Sil: ' + m.cat + ' ' + fmt(m.amount));
+      del.innerHTML = TRASH;
+      del.addEventListener('click', function () {
+        state.money = state.money.filter(function (x) { return x.id !== m.id; });
+        if (editId === m.id) resetForm();
+        save(); render();
+      });
+      li.appendChild(del);
+      ul.appendChild(li);
+    });
+    var t = totals(list);
+    $('tCiro').textContent = fmt(t.gelir);
+    $('tGider').textContent = fmt(t.gider);
+    setNet($('tNet'), t.net);
+    $('mStat').textContent = list.length ? list.length + ' kayıt' : '';
+    var by = $('byJob'); by.textContent = '';
+    Object.keys(t.by).forEach(function (k) {
+      var r = mk('div'); r.appendChild(mk('span', '', k)); r.appendChild(mk('span', '', fmt(t.by[k]))); by.appendChild(r);
+    });
+  }
+
+  /* Not */
+  function renderNote() { $('noteBox').value = state.notes[sel] || ''; $('saved').textContent = ''; }
+  var saveTimer;
+  $('noteBox').addEventListener('input', function (e) {
+    state.notes[sel] = e.target.value;
+    state.sampleNotes = state.sampleNotes.filter(function (d) { return d !== sel; });
+    $('saved').textContent = 'Kaydediliyor…';
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(function () { save(); $('saved').textContent = 'Kaydedildi'; }, 400);
+  });
+
+  /* Aylık görünüm */
+  function renderMonth() {
+    $('monLabel').textContent = MONTHS[viewMo] + ' ' + viewY;
+    var pre = viewY + '-' + pad(viewMo + 1);
+    var dim = new Date(viewY, viewMo + 1, 0).getDate(), off = dayIdx(new Date(viewY, viewMo, 1));
+    var net = {}, hasMoney = {}, hasTask = {}, hasNote = {}, mg = 0, me = 0, t = todayS();
+    state.money.forEach(function (m) {
+      hasMoney[m.date] = true;
+      net[m.date] = (net[m.date] || 0) + (m.type === 'gelir' ? m.amount : -m.amount);
+      if (m.date.slice(0, 7) === pre) { if (m.type === 'gelir') mg += m.amount; else me += m.amount; }
+    });
+    state.tasks.forEach(function (x) { hasTask[x.date] = true; });
+    Object.keys(state.notes).forEach(function (k) { if ((state.notes[k] || '').trim()) hasNote[k] = true; });
+
+    var cal = $('cal'); cal.textContent = '';
+    SHORT.forEach(function (n) { cal.appendChild(mk('span', 'dow', n)); });
+    for (var i = 0; i < off; i++) cal.appendChild(mk('span'));
+    for (var d = 1; d <= dim; d++) {
+      (function (d) {
+        var s = pre + '-' + pad(d);
+        var b = mk('button', 'cell' + (s === t ? ' today' : '') + (s === sel ? ' sel' : ''));
+        b.type = 'button';
+        var parts = [];
+        if (hasTask[s]) parts.push('iş var');
+        if (hasNote[s]) parts.push('not var');
+        if (hasMoney[s]) parts.push('net ' + fmt(net[s]));
+        b.setAttribute('aria-label', labelDate(s) + (parts.length ? ', ' + parts.join(', ') : ''));
+        b.setAttribute('aria-pressed', s === sel ? 'true' : 'false');
+        b.appendChild(mk('span', 'n', String(d)));
+        var dots = mk('span', 'dots');
+        if (hasTask[s]) dots.appendChild(mk('i', 'd-task'));
+        if (hasNote[s]) dots.appendChild(mk('i', 'd-note'));
+        if (hasMoney[s]) dots.appendChild(mk('i', net[s] < 0 ? 'd-loss' : 'd-gain'));
+        b.appendChild(dots);
+        b.addEventListener('click', function () { go(s); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+        cal.appendChild(b);
+      })(d);
+    }
+    $('mCiro').textContent = fmt(mg);
+    $('mGider').textContent = fmt(me);
+    setNet($('mNet'), mg - me);
+  }
+  $('monPrev').addEventListener('click', function () { viewMo--; if (viewMo < 0) { viewMo = 11; viewY--; } renderMonth(); });
+  $('monNext').addEventListener('click', function () { viewMo++; if (viewMo > 11) { viewMo = 0; viewY++; } renderMonth(); });
+
+  $('prevDay').addEventListener('click', function () { go(addDays(sel, -1)); });
+  $('nextDay').addEventListener('click', function () { go(addDays(sel, 1)); });
+  $('goToday').addEventListener('click', function () { go(todayS()); });
+
+  function renderSample() {
+    var any = state.tasks.some(function (t) { return t.sample; }) || state.money.some(function (m) { return m.sample; }) || state.sampleNotes.length > 0;
+    $('sampleHint').hidden = !any;
+  }
+  $('clearSample').addEventListener('click', function () {
+    state.tasks = state.tasks.filter(function (t) { return !t.sample; });
+    state.money = state.money.filter(function (m) { return !m.sample; });
+    state.sampleNotes.forEach(function (d) { delete state.notes[d]; });
+    state.sampleNotes = [];
+    save(); resetForm(); render();
+  });
+
+  function render() { renderNav(); renderWeek(); renderTasks(); renderMoney(); renderNote(); renderMonth(); renderSample(); }
+
+  /* Ayarlar */
+  function renderJobs() {
+    var box = $('jobChips'); box.textContent = '';
+    state.jobs.forEach(function (j) {
+      var c = mk('span', 'chip'); c.appendChild(mk('span', '', j));
+      var x = mk('button', '', '×'); x.type = 'button'; x.setAttribute('aria-label', 'İş türünü sil: ' + j);
+      x.addEventListener('click', function () {
+        state.jobs = state.jobs.filter(function (k) { return k !== j; });
+        if (!state.jobs.length) state.jobs = ['Diğer'];
+        save(); renderJobs(); fillCats($('catSel').value);
+      });
+      c.appendChild(x); box.appendChild(c);
+    });
+  }
+  $('jobForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var v = $('newJob').value.trim();
+    if (!v) { $('newJob').focus(); return; }
+    if (state.jobs.indexOf(v) < 0) state.jobs.push(v);
+    $('newJob').value = '';
+    save(); renderJobs(); fillCats($('catSel').value);
+  });
+  $('gear').addEventListener('click', function () {
+    var s = $('settings'); s.hidden = !s.hidden;
+    $('gear').setAttribute('aria-expanded', s.hidden ? 'false' : 'true');
+    if (!s.hidden) s.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  });
+  $('sumOn').checked = !!state.settings.sumOn;
+  $('sumTime').value = state.settings.sumTime || '08:00';
+  $('sumOn').addEventListener('change', function (e) { state.settings.sumOn = e.target.checked; save(); });
+  $('sumTime').addEventListener('change', function (e) { state.settings.sumTime = e.target.value || '08:00'; save(); });
+
+  function permState() {
+    try { return ('Notification' in window) ? Notification.permission : 'yok'; } catch (e) { return 'yok'; }
+  }
+  function renderPerm() {
+    var p = permState();
+    var txt = {
+      granted: 'Bildirimler açık. Hatırlatmalar telefonun bildirim çubuğunda görünür.',
+      denied: 'Bildirimler engellenmiş. Tarayıcı ayarlarından bu site için izin vermen gerekir.',
+      'default': 'Bildirim izni henüz verilmedi. Düğmeye dokunarak izin ver.',
+      yok: 'Bu ortamda sistem bildirimi kullanılamıyor. Uygulama açıkken hatırlatmalar sayfa içinde gösterilir.'
+    };
+    $('permText').textContent = txt[p] || txt.yok;
+    $('askPerm').hidden = p !== 'default';
+  }
+  $('askPerm').addEventListener('click', function () {
+    try {
+      var r = Notification.requestPermission();
+      if (r && r.then) r.then(renderPerm); else renderPerm();
+    } catch (e) { renderPerm(); }
+  });
+  $('testBtn').addEventListener('click', function () { var d = todayS(); fire('Günaydın, ' + DAYS[dayIdx(parseD(d))] + ' programın', dayBrief(d)); });
+
+  var deferred = null;
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault(); deferred = e; $('installBtn').hidden = false;
+  });
+  $('installBtn').addEventListener('click', function () {
+    if (!deferred) return;
+    deferred.prompt(); deferred = null; $('installBtn').hidden = true;
+  });
+
+  /* Hatırlatma */
+  function addAlert(title, body) {
+    var a = mk('div', 'alert');
+    var left = mk('div');
+    left.appendChild(mk('b', '', title));
+    left.appendChild(mk('span', '', body));
+    var ok = mk('button', '', 'Tamam'); ok.type = 'button';
+    ok.addEventListener('click', function () { a.remove(); });
+    a.appendChild(left); a.appendChild(ok);
+    $('alerts').appendChild(a);
+  }
+  function sysNotify(title, body) {
+    try {
+      if (permState() !== 'granted') return;
+      var p = (navigator.serviceWorker && navigator.serviceWorker.getRegistration) ? navigator.serviceWorker.getRegistration() : Promise.resolve(null);
+      p.then(function (reg) {
+        var opts = { body: body, icon: 'icon-192.png', badge: 'icon-192.png', vibrate: [150, 80, 150], tag: 'hn-' + title };
+        if (reg && reg.showNotification) reg.showNotification(title, opts);
+        else new Notification(title, { body: body });
+      }).catch(function () {});
+    } catch (e) {}
+  }
+  function fire(title, body) {
+    addAlert(title, body);
+    sysNotify(title, body);
+    try { if (navigator.vibrate) navigator.vibrate([150, 80, 150]); } catch (e) {}
+  }
+  function dayBrief(ds) {
+    var list = state.tasks.filter(function (t) { return t.date === ds && !t.done; }).sort(sortTasks);
+    var lines = list.map(function (t) { return (t.time ? t.time + '  ' : '• ') + t.title; });
+    var note = (state.notes[ds] || '').trim();
+    if (!lines.length) lines.push('Bugün için planlı iş yok.');
+    if (note) lines.push('Not: ' + (note.length > 140 ? note.slice(0, 140) + '…' : note));
+    return lines.join('\n');
+  }
+  function tick() {
+    var now = new Date(), ds = dateStr(now), di = dayIdx(now);
+    var mins = now.getHours() * 60 + now.getMinutes();
+    Object.keys(state.fired).forEach(function (k) { if (k.slice(-10) !== ds) delete state.fired[k]; });
+    var changed = false;
+    state.tasks.forEach(function (t) {
+      if (t.date !== ds || !t.time || t.done) return;
+      var p = t.time.split(':'), tm = +p[0] * 60 + +p[1], k = t.id + '|' + ds;
+      if (mins >= tm && mins - tm <= 60 && !state.fired[k]) {
+        state.fired[k] = 1; changed = true;
+        fire('Hatırlatma · ' + t.time, t.title);
+      }
+    });
+    if (state.settings.sumOn) {
+      var sp = (state.settings.sumTime || '08:00').split(':'), sm = +sp[0] * 60 + +sp[1], sk = 'ozet|' + ds;
+      if (mins >= sm && mins - sm <= 180 && !state.fired[sk]) {
+        state.fired[sk] = 1; changed = true;
+        fire('Günaydın, ' + DAYS[di] + ' programın', dayBrief(ds));
+      }
+    }
+    if (changed) save();
+  }
+
+  try {
+    $('today').textContent = new Date().toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' });
+  } catch (e) { $('today').textContent = DAYS[dayIdx(new Date())]; }
+
+  setType('gelir');
+  render(); renderJobs(); renderPerm();
+  tick(); setInterval(tick, 20000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { tick(); render(); } });
+
+  try {
+    if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+      navigator.serviceWorker.register('sw.js').catch(function () {});
+    }
+  } catch (e) {}
+})();
+</script>
+
+</body>
+</html>
