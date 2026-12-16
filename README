@@ -1,0 +1,33 @@
+# Haftalık Not
+
+Haftalık planları, ders/iş notlarını ve günlük görevleri düzenli bir şekilde takip etmek için geliştirilmiş; çevrimdışı (offline) çalışabilen web ve mobil uygulama.
+
+## Özellikler
+
+- **Çevrimdışı Çalışma (PWA & Service Worker):** İnternet bağlantısı olmadan notlara erişim ve kayıt imkânı.
+- **Çoklu Platform Desteği:** Web tarayıcıları, iOS (Safari Ana Ekrana Ekle) ve Android (Capacitor APK) ile tam uyumlu arayüz.
+- **Hızlı ve Sade Arayüz:** Mobil ve masaüstü ekranlara duyarlı (responsive) tasarım.
+
+## Kullanılan Teknolojiler
+
+- **Frontend:** HTML5, CSS3, JavaScript (Vanilla JS)
+- **Mobil Paketleme:** Capacitor (`com.haftaliknot.app`)
+- **PWA Altyapısı:** Web App Manifest (`manifest.webmanifest`) & Service Worker (`sw.js`)
+
+## Kurulum ve Kullanım
+
+### 1. Web / iOS (iPhone & iPad) Üzerinden Kullanım
+Mac veya Xcode gerektirmeden doğrudan ana ekrana uygulama olarak eklenebilir:
+1. Canlı bağlantıyı **Safari** tarayıcısında açın: `https://erdemgul52.github.io/<repo-adi>/`
+2. Alt menüdeki **Paylaş** simgesine dokunun.
+3. **Ana Ekrana Ekle** seçeneğini onaylayın.
+
+### 2. Android Üzerinden Kullanım
+- **APK ile Doğrudan Kurulum:** Depodaki güncel `.apk` dosyasını indirip Android cihazınıza kurabilirsiniz.
+- **Kaynak Koddan Derleme:**
+  ```bash
+  git clone [https://github.com/ErdemGul52/](https://github.com/ErdemGul52/)<repo-adi>.git
+  cd <repo-adi>
+  npm install
+  npx cap sync android
+  npx cap open android
